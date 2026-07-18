@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoHaven Legacy Living — Underwriting Calculator</title>
+<style>
+  :root {
+    --navy: #143c64;
+    --navy-light: #1e5290;
+    --navy-dark: #0d2840;
+    --gold: #c8a050;
+    --gold-light: #e8c070;
+    --gold-dark: #a07830;
+    --bg: #080f18;
+    --bg2: #0d1a2a;
+    --bg3: #122035;
+    --surface: #0f1e30;
+    --surface2: #162840;
+    --border: rgba(200,160,80,0.15);
+    --text: #e8e0d0;
+    --text-dim: #8090a8;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --amber: #f39c12;
+    --pass: #1a8a3c;
+    --fail: #c0392b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size:14px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  }
+  .logo { display:flex; align-items:center; gap:14px; }
+  .logo-mark {
+    width:42px; height:42px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; font-weight:bold; color:var(--navy-dark);
+    box-shadow: 0 0 20px rgba(200,160,80,0.4);
+  }
+  .logo-text h1 { font-size:1.2rem; color:var(--gold-light); letter-spacing:0.5px; }
+  .logo-text p { font-size:0.75rem; color:var(--text-dim); letter-spacing:2px; text-transform:uppercase; }
+  .header-right { display:flex; align-items:center; gap:10px; }
+  .verdict-badge {
+    padding:8px 24px;
+    border-radius:50px;
+    font-size:1rem;
+    font-weight:bold;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    transition: all 0.4s ease;
+    animation: pulse 2s infinite;
+  }
+  .verdict-badge.go { background:rgba(46,204,113,0.2); border:2px solid var(--green); color:var(--green); }
+  .verdict-badge.nogo { background:rgba(231,76,60,0.2); border:2px solid var(--red); color:var(--red); }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 currentColor; }
+    50% { box-shadow: 0 0 0 8px transparent; }
+  }
+  .strategy-badge-header {
+    padding:6px 14px;
+    border-radius:50px;
+    font-size:0.75rem;
+    font-weight:bold;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    transition: all 0.3s;
+  }
+  .strategy-badge-header.il {
+    background:rgba(200,160,80,0.15);
+    color:var(--gold-light);
+    border:1px solid rgba(200,160,80,0.3);
+  }
+  .strategy-badge-header.cg {
+    background:rgba(46,204,113,0.15);
+    color:var(--green);
+    border:1px solid rgba(46,204,113,0.3);
+  }
+
+  /* MAIN LAYOUT */
+  .app { display:grid; grid-template-columns:420px 1fr; gap:0; min-height:calc(100vh - 84px); }
+
+  /* LEFT PANEL — INPUTS */
+  .inputs-panel {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .inputs-panel::-webkit-scrollbar { width:4px; }
+  .inputs-panel::-webkit-scrollbar-track { background:var(--bg); }
+  .inputs-panel::-webkit-scrollbar-thumb { background:var(--gold-dark); border-radius:2px; }
+
+  .section-title {
+    font-size:0.65rem;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:var(--gold);
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-title::before {
+    content:'';
+    width:3px; height:12px;
+    background:var(--gold);
+    border-radius:2px;
+  }
+
+  /* STRATEGY TOGGLE */
+  .strategy-toggle {
+    display:flex;
+    gap:4px;
+    background:var(--surface);
+    border-radius:10px;
+    padding:4px;
+    margin-bottom:10px;
+  }
+  .strategy-btn {
+    flex:1;
+    padding:10px 8px;
+    border-radius:8px;
+    cursor:pointer;
+    text-align:center;
+    transition:all 0.25s;
+    color:var(--text-dim);
+    border:1px solid transparent;
+    user-select:none;
+  }
+  .strategy-btn:hover { color:var(--text); }
+  .strategy-btn .btn-title { font-size:0.8rem; font-weight:bold; display:block; margin-bottom:3px; letter-spacing:0.5px; }
+  .strategy-btn .btn-sub   { font-size:0.6rem; opacity:0.75; display:block; letter-spacing:0.5px; }
+  .strategy-btn.active-il {
+    background: var(--navy);
+    color: var(--gold-light);
+    border-color: rgba(200,160,80,0.3);
+  }
+  .strategy-btn.active-cg {
+    background: linear-gradient(135deg,#0f2d0f,#164d16);
+    color: var(--green);
+    border-color: rgba(46,204,113,0.3);
+  }
+
+  /* Strategy indicator */
+  .strategy-indicator {
+    width:100%;
+    border-radius:6px;
+    padding:8px 12px;
+    font-size:0.7rem;
+    margin-bottom:14px;
+    transition: all 0.3s;
+    letter-spacing:0.3px;
+  }
+  .strategy-indicator.il {
+    background:rgba(20,60,100,0.25);
+    color:var(--gold-light);
+    border:1px solid rgba(200,160,80,0.2);
+  }
+  .strategy-indicator.cg {
+    background:rgba(46,204,113,0.07);
+    color:var(--green);
+    border:1px solid rgba(46,204,113,0.2);
+  }
+
+  /* CG-only fields */
+  .cg-field {
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+  .cg-field.hidden {
+    opacity:0;
+    max-height:0;
+    margin:0;
+    padding:0;
+    pointer-events:none;
+  }
+  .cg-field.visible {
+    opacity:1;
+    max-height:200px;
+    margin-bottom:14px;
+  }
+
+  /* SLIDER ROWS */
+  .slider-row {
+    margin-bottom:14px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-radius:8px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .slider-row:hover { border-color: var(--border); }
+  .slider-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:8px;
+  }
+  .slider-label {
+    font-size:0.8rem;
+    color:var(--text-dim);
+    font-family:'Georgia',serif;
+  }
+  .slider-value {
+    font-size:1rem;
+    color:var(--gold-light);
+    font-weight:bold;
+    font-family:'Georgia',serif;
+    min-width:90px;
+    text-align:right;
+    transition: color 0.3s;
+  }
+  .slider-value.changed { color:#fff; animation: flash 0.3s ease; }
+  @keyframes flash { 0% { color:#fff; } 100% { color:var(--gold-light); } }
+
+  input[type=range] {
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--pct,50%), var(--surface2) var(--pct,50%));
+    border-radius:2px;
+    outline:none;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none;
+    width:16px; height:16px;
+    border-radius:50%;
+    background: radial-gradient(circle, var(--gold-light), var(--gold));
+    box-shadow: 0 0 8px rgba(200,160,80,0.6);
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.3); }
+  input[type=range]:active::-webkit-slider-thumb { transform:scale(1.5); }
+  .slider-marks {
+    display:flex;
+    justify-content:space-between;
+    margin-top:4px;
+  }
+  .slider-mark { font-size:0.6rem; color:var(--text-dim); }
+
+  /* ROOM MIX CONFIGURATOR */
+  .room-mix {
+    background:var(--surface);
+    border-radius:8px;
+    padding:12px;
+    margin-bottom:14px;
+    border: 1px solid var(--border);
+  }
+  .room-type {
+    display:grid;
+    grid-template-columns:1fr 60px 60px 80px;
+    gap:8px;
+    align-items:center;
+    padding:6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .room-type:last-child { border-bottom:none; }
+  .room-name { font-size:0.75rem; color:var(--text-dim); }
+  .room-input {
+    background:var(--surface2);
+    border:1px solid rgba(200,160,80,0.2);
+    border-radius:4px;
+    color:var(--gold-light);
+    text-align:center;
+    font-size:0.85rem;
+    padding:3px;
+    width:100%;
+    outline:none;
+    font-family:'Georgia',serif;
+  }
+  .room-input:focus { border-color:var(--gold); }
+  .room-revenue { font-size:0.8rem; color:var(--green); text-align:right; }
+
+  /* RIGHT PANEL — OUTPUTS */
+  .outputs-panel {
+    padding: 20px;
+    overflow-y:auto;
+    background:var(--bg);
+  }
+  .outputs-panel::-webkit-scrollbar { width:4px; }
+  .outputs-panel::-webkit-scrollbar-thumb { background:var(--navy); border-radius:2px; }
+
+  /* METRICS GRID */
+  .metrics-grid {
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .metric-card {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--bg2) 100%);
+    border: 1px solid var(--border);
+    border-radius:12px;
+    padding:16px;
+    position:relative;
+    overflow:hidden;
+    transition: transform 0.2s, border-color 0.3s;
+  }
+  .metric-card:hover { transform:translateY(-2px); border-color:rgba(200,160,80,0.3); }
+  .metric-card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity:0;
+    transition:opacity 0.3s;
+  }
+  .metric-card:hover::before { opacity:1; }
+  .metric-card.pass::before { background:linear-gradient(90deg,transparent,var(--green),transparent); opacity:1; }
+  .metric-card.fail::before { background:linear-gradient(90deg,transparent,var(--red),transparent); opacity:1; }
+  .metric-label { font-size:0.65rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); margin-bottom:6px; }
+  .metric-value {
+    font-size:1.6rem;
+    font-weight:bold;
+    color:var(--gold-light);
+    line-height:1;
+    transition: all 0.4s ease;
+    font-family:'Georgia',serif;
+  }
+  .metric-value.pass { color:var(--green); }
+  .metric-value.fail { color:var(--red); }
+  .metric-sub { font-size:0.7rem; color:var(--text-dim); margin-top:4px; }
+  .metric-threshold { font-size:0.65rem; color:var(--text-dim); margin-top:2px; }
+  .metric-threshold .pass-t { color:rgba(46,204,113,0.6); }
+  .metric-threshold .fail-t { color:rgba(231,76,60,0.6); }
+
+  /* GAUGE */
+  .gauge-row {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:20px;
+  }
+  .gauge-card {
+    background:var(--surface);
+    border-radius:12px;
+    border:1px solid var(--border);
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .gauge-title { font-size:0.65rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); margin-bottom:12px; }
+  canvas.gauge { display:block; }
+
+  /* 5-YEAR CHART */
+  .chart-section {
+    background:var(--surface);
+    border-radius:12px;
+    border:1px solid var(--border);
+    padding:16px;
+    margin-bottom:20px;
+  }
+  .chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .chart-title { font-size:0.65rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); }
+  .chart-legend { display:flex; gap:16px; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:0.65rem; color:var(--text-dim); }
+  .legend-dot { width:8px; height:8px; border-radius:50%; }
+  canvas.chart { display:block; width:100%; }
+
+  /* GO NO-GO PANEL */
+  .gonogo-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-bottom:20px;
+  }
+  .gonogo-row {
+    background:var(--surface);
+    border-radius:8px;
+    padding:10px 12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-left:3px solid transparent;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .gonogo-row.pass { border-left-color:var(--green); background:rgba(46,204,113,0.05); }
+  .gonogo-row.fail { border-left-color:var(--red); background:rgba(231,76,60,0.05); }
+  .gonogo-label { font-size:0.75rem; color:var(--text-dim); }
+  .gonogo-right { text-align:right; }
+  .gonogo-val { font-size:0.85rem; font-weight:bold; font-family:'Georgia',serif; }
+  .gonogo-val.pass { color:var(--green); }
+  .gonogo-val.fail { color:var(--red); }
+  .gonogo-thresh { font-size:0.65rem; color:var(--text-dim); }
+  .gonogo-pill {
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:50px;
+    font-size:0.6rem;
+    font-weight:bold;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-left:6px;
+  }
+  .gonogo-pill.pass { background:rgba(46,204,113,0.2); color:var(--green); }
+  .gonogo-pill.fail { background:rgba(231,76,60,0.2); color:var(--red); }
+
+  /* WATERFALL / CAPITAL SUMMARY */
+  .capital-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:7px 12px;
+    border-radius:6px;
+    margin-bottom:4px;
+    background:var(--surface);
+    font-size:0.8rem;
+    transition: background 0.2s;
+  }
+  .capital-row:hover { background:var(--surface2); }
+  .capital-row.total {
+    background: linear-gradient(135deg,var(--navy-dark),var(--navy));
+    font-weight:bold;
+    font-size:0.9rem;
+    color:var(--gold-light);
+    margin-top:4px;
+  }
+  .capital-row-label { color:var(--text-dim); }
+  .capital-row-val { color:var(--text); font-family:'Georgia',serif; }
+
+  /* ANIMATED NUMBER */
+  .num-anim { transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  /* ADDRESS INPUT */
+  .address-input {
+    width:100%;
+    background:var(--surface);
+    border:1px solid rgba(200,160,80,0.2);
+    border-radius:6px;
+    color:var(--text);
+    padding:8px 10px;
+    font-size:0.8rem;
+    outline:none;
+    font-family:'Georgia',serif;
+    margin-bottom:12px;
+    transition: border-color 0.2s;
+  }
+  .address-input:focus { border-color:var(--gold); }
+
+  /* TABS */
+  .tabs { display:flex; gap:4px; margin-bottom:16px; }
+  .tab {
+    padding:6px 16px;
+    border-radius:6px;
+    font-size:0.7rem;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    cursor:pointer;
+    background:var(--surface);
+    color:var(--text-dim);
+    border:1px solid transparent;
+    transition:all 0.2s;
+  }
+  .tab:hover { color:var(--text); border-color:var(--border); }
+  .tab.active { background:var(--navy); color:var(--gold-light); border-color:rgba(200,160,80,0.3); }
+
+  /* SCROLL ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .metric-card { animation: fadeUp 0.4s ease both; }
+  .metric-card:nth-child(1) { animation-delay:0.05s; }
+  .metric-card:nth-child(2) { animation-delay:0.1s; }
+  .metric-card:nth-child(3) { animation-delay:0.15s; }
+
+  /* SCENARIO TOGGLE */
+  .scenario-toggle {
+    display:flex;
+    gap:4px;
+    background:var(--surface);
+    border-radius:8px;
+    padding:3px;
+    margin-bottom:16px;
+  }
+  .scenario-btn {
+    flex:1;
+    padding:6px;
+    border-radius:6px;
+    font-size:0.65rem;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    cursor:pointer;
+    text-align:center;
+    transition:all 0.2s;
+    color:var(--text-dim);
+  }
+  .scenario-btn:hover { color:var(--text); }
+  .scenario-btn.active { background:var(--navy); color:var(--gold-light); }
+
+  /* RESPONSIVE */
+  @media (max-width:900px) {
+    .app { grid-template-columns:1fr; }
+    .inputs-panel { max-height:50vh; }
+    .metrics-grid { grid-template-columns:repeat(2,1fr); }
+    .gonogo-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">CL</div>
+    <div class="logo-text">
+      <h1>CoHaven Legacy Living</h1>
+      <p>Underwriting Calculator</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="strategyBadge" class="strategy-badge-header il">IL</div>
+    <div id="verdictBadge" class="verdict-badge nogo">NO-GO</div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- LEFT: INPUTS -->
+  <div class="inputs-panel">
+
+    <!-- OPERATING STRATEGY -->
+    <div class="section-title">Operating Strategy</div>
+    <div class="strategy-toggle">
+      <div class="strategy-btn active-il" id="btn_il" onclick="setStrategy('il')">
+        <span class="btn-title">IL</span>
+        <span class="btn-sub">Independent Living</span>
+      </div>
+      <div class="strategy-btn" id="btn_cg" onclick="setStrategy('cg')">
+        <span class="btn-title">IL+</span>
+        <span class="btn-sub">With Services</span>
+      </div>
+    </div>
+    <div class="strategy-indicator il" id="strategy_indicator">▸ IL — No on-site caregivers or meals provided by operator</div>
+
+    <div class="section-title">Property Details</div>
+    <input type="text" class="address-input" id="address" value="123 Main Street, Anytown, USA" placeholder="Property address">
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Purchase Price</span>
+        <span class="slider-value" id="val_purchase">$400,000</span>
+      </div>
+      <input type="range" id="purchase" min="100000" max="1000000" step="5000" value="400000">
+      <div class="slider-marks"><span class="slider-mark">$100K</span><span class="slider-mark">$1M</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Square Footage</span>
+        <span class="slider-value" id="val_sqft">1,800 sf</span>
+      </div>
+      <input type="range" id="sqft" min="800" max="5000" step="50" value="1800">
+      <div class="slider-marks"><span class="slider-mark">800</span><span class="slider-mark">5,000</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Renovation / CapEx Budget</span>
+        <span class="slider-value" id="val_capex">$42,900</span>
+      </div>
+      <input type="range" id="capex" min="0" max="200000" step="1000" value="42900">
+      <div class="slider-marks"><span class="slider-mark">$0</span><span class="slider-mark">$200K</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Closing Costs</span>
+        <span class="slider-value" id="val_closing">3.0%</span>
+      </div>
+      <input type="range" id="closing" min="1" max="6" step="0.25" value="3">
+      <div class="slider-marks"><span class="slider-mark">1%</span><span class="slider-mark">6%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Fund Fee</span>
+        <span class="slider-value" id="val_fundfee">4.0%</span>
+      </div>
+      <input type="range" id="fundfee" min="0" max="8" step="0.25" value="4">
+      <div class="slider-marks"><span class="slider-mark">0%</span><span class="slider-mark">8%</span></div>
+    </div>
+
+    <div class="section-title">Financing</div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Down Payment</span>
+        <span class="slider-value" id="val_down">20.0%</span>
+      </div>
+      <input type="range" id="down" min="10" max="50" step="1" value="20">
+      <div class="slider-marks"><span class="slider-mark">10%</span><span class="slider-mark">50%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Interest Rate</span>
+        <span class="slider-value" id="val_rate">7.00%</span>
+      </div>
+      <input type="range" id="rate" min="3" max="12" step="0.125" value="7">
+      <div class="slider-marks"><span class="slider-mark">3%</span><span class="slider-mark">12%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Loan Term</span>
+        <span class="slider-value" id="val_term">30 years</span>
+      </div>
+      <input type="range" id="term" min="15" max="40" step="5" value="30">
+      <div class="slider-marks"><span class="slider-mark">15yr</span><span class="slider-mark">40yr</span></div>
+    </div>
+
+    <div class="section-title">Income Mix — Room Configuration</div>
+
+    <div class="room-mix">
+      <div class="room-type" style="font-size:0.65rem;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;padding-bottom:6px;">
+        <span>Room Type</span><span style="text-align:center">Rooms</span><span style="text-align:center">Res/Rm</span><span style="text-align:right">$/Res/Mo</span>
+      </div>
+      <div class="room-type">
+        <span class="room-name">Shared Bed / Shared Bath</span>
+        <input class="room-input" id="rm_shared_rooms" type="number" min="0" max="10" value="2">
+        <input class="room-input" id="rm_shared_res" type="number" min="1" max="4" value="2">
+        <input class="room-input" id="rm_shared_rent" type="number" min="400" max="3500" value="900">
+      </div>
+      <div class="room-type">
+        <span class="room-name">Private Bed / Shared Bath</span>
+        <input class="room-input" id="rm_pvt_sh_rooms" type="number" min="0" max="10" value="1">
+        <input class="room-input" id="rm_pvt_sh_res" type="number" min="1" max="2" value="1">
+        <input class="room-input" id="rm_pvt_sh_rent" type="number" min="400" max="3500" value="1350">
+      </div>
+      <div class="room-type">
+        <span class="room-name">Private Bed / Private Bath</span>
+        <input class="room-input" id="rm_pvt_pvt_rooms" type="number" min="0" max="10" value="1">
+        <input class="room-input" id="rm_pvt_pvt_res" type="number" min="1" max="2" value="1">
+        <input class="room-input" id="rm_pvt_pvt_rent" type="number" min="400" max="3500" value="1750">
+      </div>
+      <div style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:0.7rem;color:var(--text-dim)">Total: <span id="rm_total_res" style="color:var(--gold-light);font-weight:bold">6</span> residents</span>
+        <span style="font-size:0.85rem;color:var(--green);font-weight:bold" id="rm_gross_mo">$6,900/mo</span>
+      </div>
+    </div>
+
+    <div class="section-title">Revenue & Occupancy</div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Conservative Occupancy</span>
+        <span class="slider-value" id="val_occ">92%</span>
+      </div>
+      <input type="range" id="occ" min="70" max="100" step="1" value="92">
+      <div class="slider-marks"><span class="slider-mark">70%</span><span class="slider-mark">100%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Annual Rent Growth</span>
+        <span class="slider-value" id="val_rent_growth">1.0%</span>
+      </div>
+      <input type="range" id="rent_growth" min="0" max="5" step="0.25" value="1">
+      <div class="slider-marks"><span class="slider-mark">0%</span><span class="slider-mark">5%</span></div>
+    </div>
+
+    <div class="section-title">Operating Expenses</div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Property Management Fee</span>
+        <span class="slider-value" id="val_pm">10.0%</span>
+      </div>
+      <input type="range" id="pm" min="5" max="15" step="0.5" value="10">
+      <div class="slider-marks"><span class="slider-mark">5%</span><span class="slider-mark">15%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Property Taxes (Annual)</span>
+        <span class="slider-value" id="val_taxes">$6,600</span>
+      </div>
+      <input type="range" id="taxes" min="1000" max="20000" step="200" value="6600">
+      <div class="slider-marks"><span class="slider-mark">$1K</span><span class="slider-mark">$20K</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Insurance (Annual)</span>
+        <span class="slider-value" id="val_ins">$1,800</span>
+      </div>
+      <input type="range" id="ins" min="600" max="6000" step="100" value="1800">
+      <div class="slider-marks"><span class="slider-mark">$600</span><span class="slider-mark">$6K</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Utilities / WiFi (Monthly)</span>
+        <span class="slider-value" id="val_util">$650</span>
+      </div>
+      <input type="range" id="util" min="200" max="2000" step="25" value="650">
+      <div class="slider-marks"><span class="slider-mark">$200</span><span class="slider-mark">$2K</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Expense Escalation (Annual)</span>
+        <span class="slider-value" id="val_exp_growth">3.0%</span>
+      </div>
+      <input type="range" id="exp_growth" min="0" max="6" step="0.25" value="3">
+      <div class="slider-marks"><span class="slider-mark">0%</span><span class="slider-mark">6%</span></div>
+    </div>
+
+    <!-- IL+ ONLY: Food & Caregiver -->
+    <div class="cg-field hidden" id="cg_food_row">
+      <div class="slider-row" style="margin-bottom:0; background:rgba(46,204,113,0.05); border-color:rgba(46,204,113,0.15);">
+        <div class="slider-header">
+          <span class="slider-label" style="color:var(--green)">Food per Resident / Month</span>
+          <span class="slider-value" id="val_food_res" style="color:var(--green)">$300</span>
+        </div>
+        <input type="range" id="food_res" min="0" max="600" step="25" value="300">
+        <div class="slider-marks"><span class="slider-mark">$0</span><span class="slider-mark">$600</span></div>
+      </div>
+    </div>
+
+    <div class="cg-field hidden" id="cg_care_row">
+      <div class="slider-row" style="margin-bottom:0; background:rgba(46,204,113,0.05); border-color:rgba(46,204,113,0.15);">
+        <div class="slider-header">
+          <span class="slider-label" style="color:var(--green)">Caregiver Cost / Month</span>
+          <span class="slider-value" id="val_caregiver" style="color:var(--green)">$2,400</span>
+        </div>
+        <input type="range" id="caregiver" min="0" max="6000" step="100" value="2400">
+        <div class="slider-marks"><span class="slider-mark">$0</span><span class="slider-mark">$6K</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">Exit & Investor Structure</div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Exit Cap Rate</span>
+        <span class="slider-value" id="val_cap">8.0%</span>
+      </div>
+      <input type="range" id="cap" min="5" max="12" step="0.25" value="8">
+      <div class="slider-marks"><span class="slider-mark">5%</span><span class="slider-mark">12%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Appreciation Rate (Annual)</span>
+        <span class="slider-value" id="val_appr">1.0%</span>
+      </div>
+      <input type="range" id="appr" min="0" max="8" step="0.25" value="1">
+      <div class="slider-marks"><span class="slider-mark">0%</span><span class="slider-mark">8%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Hold Period</span>
+        <span class="slider-value" id="val_hold">5 years</span>
+      </div>
+      <input type="range" id="hold" min="3" max="15" step="1" value="5">
+      <div class="slider-marks"><span class="slider-mark">3yr</span><span class="slider-mark">15yr</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">Preferred Return</span>
+        <span class="slider-value" id="val_pref">8.0%</span>
+      </div>
+      <input type="range" id="pref" min="5" max="12" step="0.5" value="8">
+      <div class="slider-marks"><span class="slider-mark">5%</span><span class="slider-mark">12%</span></div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-header">
+        <span class="slider-label">CP Share of Residual</span>
+        <span class="slider-value" id="val_cp_share">55%</span>
+      </div>
+      <input type="range" id="cp_share" min="40" max="80" step="5" value="55">
+      <div class="slider-marks"><span class="slider-mark">40%</span><span class="slider-mark">80%</span></div>
+    </div>
+
+  </div><!-- end inputs-panel -->
+
+  <!-- RIGHT: OUTPUTS -->
+  <div class="outputs-panel">
+
+    <!-- SCENARIO TOGGLE -->
+    <div class="scenario-toggle">
+      <div class="scenario-btn active" data-occ="92" onclick="setScenario(this)">Conservative 92%</div>
+      <div class="scenario-btn" data-occ="95" onclick="setScenario(this)">Optimistic 95%</div>
+      <div class="scenario-btn" data-occ="100" onclick="setScenario(this)">Full Occupancy</div>
+    </div>
+
+    <!-- KEY METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card" id="card_coc">
+        <div class="metric-label">Cash-on-Cash</div>
+        <div class="metric-value num-anim" id="out_coc">0.0%</div>
+        <div class="metric-threshold">Threshold: <span class="fail-t">≥ 10%</span></div>
+        <div class="metric-sub" id="out_coc_sub">Year 1</div>
+      </div>
+      <div class="metric-card" id="card_dscr">
+        <div class="metric-label">DSCR</div>
+        <div class="metric-value num-anim" id="out_dscr">0.00x</div>
+        <div class="metric-threshold">Threshold: <span class="fail-t">≥ 1.25x</span></div>
+        <div class="metric-sub" id="out_dscr_sub">Year 1</div>
+      </div>
+      <div class="metric-card" id="card_ncf">
+        <div class="metric-label">Net Cash Flow</div>
+        <div class="metric-value num-anim" id="out_ncf">$0</div>
+        <div class="metric-threshold">Threshold: <span class="fail-t">≥ $5,000</span></div>
+        <div class="metric-sub">Year 1</div>
+      </div>
+      <div class="metric-card" id="card_em">
+        <div class="metric-label">Equity Multiple</div>
+        <div class="metric-value num-anim" id="out_em">0.00x</div>
+        <div class="metric-threshold">Threshold: <span class="fail-t">≥ 1.80x</span></div>
+        <div class="metric-sub">5-Year Hold</div>
+      </div>
+      <div class="metric-card" id="card_irr">
+        <div class="metric-label">CP IRR</div>
+        <div class="metric-value num-anim" id="out_irr">0.0%</div>
+        <div class="metric-threshold">Threshold: <span class="fail-t">≥ 12%</span></div>
+        <div class="metric-sub">Hold Period</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Basis / Resident</div>
+        <div class="metric-value num-anim" id="out_basis">$0</div>
+        <div class="metric-threshold">Threshold: <span class="pass-t">≤ $70K</span></div>
+        <div class="metric-sub">All-in cost</div>
+      </div>
+    </div>
+
+    <!-- GAUGES -->
+    <div class="gauge-row">
+      <div class="gauge-card">
+        <div class="gauge-title">NOI Meter</div>
+        <canvas class="gauge" id="gaugeNOI" width="160" height="100"></canvas>
+        <div style="text-align:center;margin-top:4px;">
+          <div style="font-size:1.1rem;color:var(--gold-light);font-weight:bold" id="gauge_noi_val">$0</div>
+          <div style="font-size:0.65rem;color:var(--text-dim)">Year 1 NOI</div>
+        </div>
+      </div>
+      <div class="gauge-card">
+        <div class="gauge-title">Capital Efficiency</div>
+        <canvas class="gauge" id="gaugeCap" width="160" height="100"></canvas>
+        <div style="text-align:center;margin-top:4px;">
+          <div style="font-size:1.1rem;color:var(--gold-light);font-weight:bold" id="gauge_cap_val">$0</div>
+          <div style="font-size:0.65rem;color:var(--text-dim)">Total Capital Required</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5-YEAR CHART -->
+    <div class="chart-section">
+      <div class="chart-header">
+        <div class="chart-title">5-Year Projection</div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>NOI</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>NCF</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--navy-light)"></div>Debt Service</div>
+        </div>
+      </div>
+      <canvas class="chart" id="chart5yr" height="180"></canvas>
+    </div>
+
+    <!-- GO / NO-GO -->
+    <div class="section-title">Go No-Go Scorecard</div>
+    <div class="gonogo-grid" id="gonogo-grid"></div>
+
+    <!-- CAPITAL SUMMARY -->
+    <div class="section-title">Capital Summary</div>
+    <div id="capital-summary"></div>
+
+  </div><!-- end outputs-panel -->
+</div>
+
+<script>
+// ─── UTILITIES ───────────────────────────────────────────────────────────────
+const fmt = (n, dec=0) => {
+  if (isNaN(n)||!isFinite(n)) return '—';
+  return new Intl.NumberFormat('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(n);
+};
+const fmtDollar = n => isNaN(n)||!isFinite(n)?'—':'$'+fmt(n);
+const fmtPct = (n,dec=1) => isNaN(n)||!isFinite(n)?'—':fmt(n*100,dec)+'%';
+
+// ─── IRR VIA BISECTION ───────────────────────────────────────────────────────
+function calcIRR(cfs) {
+  const npv = (r, cfs) => cfs.reduce((s,cf,t)=>s+cf/Math.pow(1+r,t),0);
+  let lo=-0.5, hi=5.0;
+  for(let i=0;i<300;i++){
+    const mid=(lo+hi)/2;
+    if(npv(mid,cfs)>0) lo=mid; else hi=mid;
+  }
+  return (lo+hi)/2;
+}
+
+// ─── STRATEGY STATE ──────────────────────────────────────────────────────────
+let cgMode = false;
+const IL_RENTS = {shared: 900, pvt_sh: 1350, pvt_pv: 1750};
+const CG_RENTS = {shared: 2000, pvt_sh: 2250, pvt_pv: 2500};
+
+function setStrategy(mode) {
+  cgMode = (mode === 'cg');
+
+  // Button states
+  document.getElementById('btn_il').className = 'strategy-btn' + (cgMode ? '' : ' active-il');
+  document.getElementById('btn_cg').className = 'strategy-btn' + (cgMode ? ' active-cg' : '');
+
+  // Indicator bar
+  const ind = document.getElementById('strategy_indicator');
+  ind.className = 'strategy-indicator ' + (cgMode ? 'cg' : 'il');
+  ind.textContent = cgMode
+    ? '▸ IL+ — Outsourced meals & caregiver services included in resident pricing'
+    : '▸ IL — No on-site caregivers or meals provided by operator';
+
+  // Header badge
+  const sb = document.getElementById('strategyBadge');
+  sb.textContent = cgMode ? 'IL+' : 'IL';
+  sb.className = 'strategy-badge-header ' + (cgMode ? 'cg' : 'il');
+
+  // Auto-set room rents
+  const rents = cgMode ? CG_RENTS : IL_RENTS;
+  document.getElementById('rm_shared_rent').value  = rents.shared;
+  document.getElementById('rm_pvt_sh_rent').value  = rents.pvt_sh;
+  document.getElementById('rm_pvt_pvt_rent').value = rents.pvt_pv;
+
+  // Show/hide CG-only fields
+  document.getElementById('cg_food_row').className = 'cg-field ' + (cgMode ? 'visible' : 'hidden');
+  document.getElementById('cg_care_row').className = 'cg-field ' + (cgMode ? 'visible' : 'hidden');
+
+  // Set defaults for CG sliders
+  const foodVal = cgMode ? 300 : 0;
+  const careVal = cgMode ? 2400 : 0;
+  document.getElementById('food_res').value   = foodVal;
+  document.getElementById('caregiver').value  = careVal;
+  document.getElementById('val_food_res').textContent  = '$'+fmt(foodVal);
+  document.getElementById('val_caregiver').textContent = '$'+fmt(careVal);
+  // Update slider fill
+  ['food_res','caregiver'].forEach(id => {
+    const el = document.getElementById(id);
+    const pct=((+el.value-+el.min)/(+el.max-+el.min))*100;
+    el.style.setProperty('--pct',pct+'%');
+  });
+
+  calc();
+}
+
+// ─── MAIN CALCULATE ───────────────────────────────────────────────────────────
+let prevOcc = 0.92;
+function calc() {
+  // Core inputs
+  const purchase   = +document.getElementById('purchase').value;
+  const sqft       = +document.getElementById('sqft').value;
+  const capex      = +document.getElementById('capex').value;
+  const closingPct = +document.getElementById('closing').value/100;
+  const fundFeePct = +document.getElementById('fundfee').value/100;
+  const downPct    = +document.getElementById('down').value/100;
+  const rate       = +document.getElementById('rate').value/100;
+  const term       = +document.getElementById('term').value;
+  const occ        = +document.getElementById('occ').value/100;
+  const rentGrowth = +document.getElementById('rent_growth').value/100;
+  const pmPct      = +document.getElementById('pm').value/100;
+  const taxAnn     = +document.getElementById('taxes').value;
+  const insAnn     = +document.getElementById('ins').value;
+  const utilMo     = +document.getElementById('util').value;
+  const expGrowth  = +document.getElementById('exp_growth').value/100;
+  const capRate    = +document.getElementById('cap').value/100;
+  const apprRate   = +document.getElementById('appr').value/100;
+  const hold       = +document.getElementById('hold').value;
+  const prefRate   = +document.getElementById('pref').value/100;
+  const cpShare    = +document.getElementById('cp_share').value/100;
+
+  // IL+ specific
+  const foodPerRes  = cgMode ? +document.getElementById('food_res').value  : 0;
+  const caregiverMo = cgMode ? +document.getElementById('caregiver').value : 0;
+
+  // Room mix
+  const shRms  = Math.max(0,+document.getElementById('rm_shared_rooms').value||0);
+  const shRes  = Math.max(1,+document.getElementById('rm_shared_res').value||1);
+  const shRent = +document.getElementById('rm_shared_rent').value||0;
+  const pvShRms= Math.max(0,+document.getElementById('rm_pvt_sh_rooms').value||0);
+  const pvShRes= Math.max(1,+document.getElementById('rm_pvt_sh_res').value||1);
+  const pvShRt = +document.getElementById('rm_pvt_sh_rent').value||0;
+  const pvPvRms= Math.max(0,+document.getElementById('rm_pvt_pvt_rooms').value||0);
+  const pvPvRes= Math.max(1,+document.getElementById('rm_pvt_pvt_res').value||1);
+  const pvPvRt = +document.getElementById('rm_pvt_pvt_rent').value||0;
+
+  const totalRes  = shRms*shRes + pvShRms*pvShRes + pvPvRms*pvPvRes;
+  const grossMo   = shRms*shRes*shRent + pvShRms*pvShRes*pvShRt + pvPvRms*pvPvRes*pvPvRt;
+  const rentalBeds = shRms + pvShRms + pvPvRms;
+
+  document.getElementById('rm_total_res').textContent = totalRes;
+  document.getElementById('rm_gross_mo').textContent  = fmtDollar(grossMo)+'/mo';
+
+  // Capital stack
+  const closingDlr = purchase * closingPct;
+  const fundFeeDlr = (purchase + capex + closingDlr) * fundFeePct;
+  const allIn      = purchase + capex + closingDlr + fundFeeDlr;
+  const loanAmt    = purchase * (1 - downPct);
+  const rMo        = rate/12;
+  const nPmts      = term*12;
+  const mortgageMo = loanAmt > 0 ? loanAmt * (rMo * Math.pow(1+rMo,nPmts)) / (Math.pow(1+rMo,nPmts)-1) : 0;
+  const annualDS   = mortgageMo * 12;
+  const totalCapital = allIn - loanAmt;
+
+  // Year 1 income
+  const grossAnn  = grossMo * 12;
+  const egi       = grossAnn * occ;
+  const refFeeY1  = grossMo; // 1 month blended
+
+  // IL+ food & caregiver
+  const foodAnn      = foodPerRes * totalRes * occ * 12;
+  const caregiverAnn = caregiverMo * 12;
+
+  // Fixed opex (same both modes)
+  const fixedMoOpex  = utilMo + 200 + 100 + 150 + 50 + 75 + 150;
+  const fixedAnnOpex = fixedMoOpex * 12;
+  const taxIns       = taxAnn + insAnn;
+
+  const pmFee    = pmPct * egi;
+  const maintFee = 0.03 * egi;
+  const opex_y1  = pmFee + maintFee + taxIns + fixedAnnOpex + refFeeY1 + foodAnn + caregiverAnn;
+  const noi_y1   = egi - opex_y1;
+  const capexRes = 0.03 * egi;
+  const ncf_y1   = noi_y1 - capexRes - annualDS;
+  const coc_y1   = totalCapital > 0 ? ncf_y1 / totalCapital : 0;
+  const dscr_y1  = annualDS > 0 ? noi_y1 / annualDS : 0;
+
+  // 5-year model
+  let gmMo = grossMo;
+  const prefAnn = totalCapital * prefRate;
+  const yearData = [];
+  let cpDistsCum = 0;
+  const cfArr = [-totalCapital];
+
+  for(let yr=1; yr<=Math.max(5,hold); yr++){
+    if(yr>1) gmMo = gmMo*(1+rentGrowth);
+    const gmYr  = gmMo*12;
+    const egiYr = gmYr*occ;
+    const esc   = Math.pow(1+expGrowth, yr-1);
+    const refFee = yr===1 ? grossMo : 0;
+    const foodAnnYr      = foodPerRes * totalRes * occ * 12 * esc;
+    const caregiverAnnYr = caregiverMo * 12 * esc;
+    const opexYr = pmPct*egiYr + 0.03*egiYr + taxIns*esc + fixedAnnOpex*esc + refFee + foodAnnYr + caregiverAnnYr;
+    const noiYr  = egiYr - opexYr;
+    const capexRYr = 0.03*egiYr;
+    const ncfYr  = noiYr - capexRYr - annualDS;
+    const resid  = Math.max(0, ncfYr - prefAnn);
+    const cpDist = Math.min(ncfYr, prefAnn) + cpShare*resid;
+    const gpDist = (1-cpShare)*resid;
+    yearData.push({yr,gmMo:Math.round(gmMo),noi:noiYr,ncf:ncfYr,cpDist,gpDist,egi:egiYr,ds:annualDS});
+    cpDistsCum += cpDist;
+    cfArr.push(cpDist);
+  }
+
+  // Exit
+  const holdIdx    = Math.min(hold, yearData.length)-1;
+  const y_noi      = yearData[holdIdx].noi;
+  const exitGross  = y_noi / capRate;
+  const exitNet    = exitGross * (1-0.06);
+  const loanBalExit = loanAmt*Math.pow(1+rMo,hold*12) - mortgageMo*(Math.pow(1+rMo,hold*12)-1)/rMo;
+  const netEquity  = exitNet - Math.max(0,loanBalExit);
+  const residEq    = Math.max(0, netEquity - totalCapital);
+  const cpExitProc = totalCapital + cpShare*residEq;
+  cfArr[cfArr.length-1] += cpExitProc;
+  const totalCPVal = cpDistsCum + cpExitProc;
+  const em         = totalCapital > 0 ? totalCPVal / totalCapital : 0;
+  const irr        = calcIRR(cfArr);
+  const basisPerRes = totalRes > 0 ? allIn / totalRes : 0;
+  const beOcc = (opex_y1+capexRes+annualDS) / (grossAnn || 1);
+
+  // ─── UPDATE UI ────────────────────────────────────────────────────────────
+  const passFail = (v, threshold, inverse=false) => inverse ? v < threshold : v >= threshold;
+  const setMetric = (id, val, pass, prefix='', suffix='', dec=1) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.textContent = prefix + fmt(val, dec) + suffix;
+    el.className = 'metric-value num-anim ' + (pass ? 'pass' : 'fail');
+    const card = document.getElementById(id.replace('out_','card_'));
+    if(card) card.className = 'metric-card ' + (pass ? 'pass' : 'fail');
+  };
+
+  setMetric('out_coc',   coc_y1*100, passFail(coc_y1,0.10), '', '%');
+  setMetric('out_dscr',  dscr_y1,    passFail(dscr_y1,1.25), '', 'x', 2);
+  setMetric('out_ncf',   ncf_y1,     passFail(ncf_y1,5000), '$', '', 0);
+  setMetric('out_em',    em,         passFail(em,1.80), '', 'x', 2);
+  setMetric('out_irr',   irr*100,    passFail(irr,0.12), '', '%');
+  setMetric('out_basis', basisPerRes,passFail(basisPerRes,70000,true), '$', '', 0);
+
+  // Verdict
+  const passes = passFail(coc_y1,0.10) && passFail(dscr_y1,1.25) && passFail(ncf_y1,5000) && passFail(em,1.80) && passFail(irr,0.12);
+  const badge = document.getElementById('verdictBadge');
+  badge.textContent = passes ? '✓ GO' : '✗ NO-GO';
+  badge.className = 'verdict-badge ' + (passes ? 'go' : 'nogo');
+
+  // Gauges
+  drawGauge('gaugeNOI', noi_y1, 0, 100000, ['#c0392b','#f39c12','#2ecc71'], 'NOI');
+  document.getElementById('gauge_noi_val').textContent = fmtDollar(Math.round(noi_y1));
+  drawGauge('gaugeCap', totalCapital, 0, 500000, ['#2ecc71','#f39c12','#c0392b'], 'Capital');
+  document.getElementById('gauge_cap_val').textContent = fmtDollar(Math.round(totalCapital));
+
+  // 5-yr chart
+  draw5YrChart(yearData, hold, annualDS);
+
+  // Go/No-Go grid
+  const gngItems = [
+    {label:'Year 1 Cash-on-Cash', val:fmtPct(coc_y1), thresh:'≥ 10%', pass:passFail(coc_y1,0.10)},
+    {label:'Year 1 Net Cash Flow', val:fmtDollar(Math.round(ncf_y1)), thresh:'≥ $5,000', pass:passFail(ncf_y1,5000)},
+    {label:'5-Year Equity Multiple', val:fmt(em,2)+'x', thresh:'≥ 1.80x', pass:passFail(em,1.80)},
+    {label:'Year 1 DSCR', val:fmt(dscr_y1,2)+'x', thresh:'≥ 1.25x', pass:passFail(dscr_y1,1.25)},
+    {label:'CP IRR', val:fmtPct(irr), thresh:'≥ 12%', pass:passFail(irr,0.12)},
+    {label:'Breakeven Occupancy', val:fmtPct(beOcc), thresh:'< 85%', pass:beOcc<0.85},
+    {label:'Basis per Resident', val:fmtDollar(Math.round(basisPerRes)), thresh:'≤ $70K', pass:basisPerRes<=70000},
+    {label:'Pref Coverage', val:fmt(prefAnn>0?ncf_y1/prefAnn:0,2)+'x', thresh:'≥ 1.00x', pass:prefAnn>0&&ncf_y1>=prefAnn},
+  ];
+  const gg = document.getElementById('gonogo-grid');
+  gg.innerHTML = gngItems.map(g=>`
+    <div class="gonogo-row ${g.pass?'pass':'fail'}">
+      <div>
+        <div class="gonogo-label">${g.label}</div>
+        <div class="gonogo-thresh">${g.thresh}</div>
+      </div>
+      <div class="gonogo-right">
+        <div class="gonogo-val ${g.pass?'pass':'fail'}">${g.val}
+          <span class="gonogo-pill ${g.pass?'pass':'fail'}">${g.pass?'PASS':'FAIL'}</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  // Capital summary
+  const cs = document.getElementById('capital-summary');
+  const cgRows = cgMode ? [
+    ['Food Expense — IL+ (Annual)', fmtDollar(Math.round(foodAnn))],
+    ['Caregiver Cost — IL+ (Annual)', fmtDollar(Math.round(caregiverAnn))],
+  ] : [];
+  cs.innerHTML = [
+    ['Purchase Price', fmtDollar(purchase)],
+    ['CapEx / Renovation', fmtDollar(capex)],
+    ['Closing Costs ('+fmt(closingPct*100,1)+'%)', fmtDollar(Math.round(closingDlr))],
+    ['Fund Fee ('+fmt(fundFeePct*100,1)+'%)', fmtDollar(Math.round(fundFeeDlr))],
+    ['─────────────────────────','──────────'],
+    ['All-In Cost', fmtDollar(Math.round(allIn))],
+    ['Loan Amount ('+fmt((1-downPct)*100,0)+'% LTV)', '('+fmtDollar(Math.round(loanAmt))+')'],
+    ['Monthly Mortgage P&I', fmtDollar(Math.round(mortgageMo))+'/mo'],
+  ].map(([l,v],i)=>
+    i===4 ? `<div style="padding:2px 0;color:var(--border)"></div>` :
+    `<div class="capital-row">
+      <span class="capital-row-label">${l}</span>
+      <span class="capital-row-val">${v}</span>
+    </div>`
+  ).join('') +
+  `<div class="capital-row total">
+    <span>Total Capital Required</span>
+    <span>${fmtDollar(Math.round(totalCapital))}</span>
+  </div>
+  <div class="capital-row" style="margin-top:8px">
+    <span class="capital-row-label">Gross Monthly Revenue</span>
+    <span class="capital-row-val" style="color:var(--green)">${fmtDollar(grossMo)}/mo</span>
+  </div>
+  <div class="capital-row">
+    <span class="capital-row-label">EGI (${fmt(occ*100,0)}% occ)</span>
+    <span class="capital-row-val">${fmtDollar(Math.round(egi))}/yr</span>
+  </div>` +
+  cgRows.map(([l,v])=>`
+  <div class="capital-row" style="border-left:2px solid rgba(46,204,113,0.3)">
+    <span class="capital-row-label" style="color:var(--green)">${l}</span>
+    <span class="capital-row-val" style="color:var(--green)">${v}</span>
+  </div>`).join('') +
+  `<div class="capital-row">
+    <span class="capital-row-label">Year 1 NOI</span>
+    <span class="capital-row-val">${fmtDollar(Math.round(noi_y1))}</span>
+  </div>
+  <div class="capital-row">
+    <span class="capital-row-label">Annual Debt Service</span>
+    <span class="capital-row-val">${fmtDollar(Math.round(annualDS))}/yr</span>
+  </div>`;
+}
+
+// ─── GAUGE ───────────────────────────────────────────────────────────────────
+function drawGauge(canvasId, val, min, max, colors, label) {
+  const c = document.getElementById(canvasId);
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  const W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2, cy=H-10, r=Math.min(W,H*1.8)*0.45;
+  const startA = Math.PI, endA = 2*Math.PI;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,startA,endA);
+  ctx.strokeStyle='rgba(255,255,255,0.05)';
+  ctx.lineWidth=10;
+  ctx.stroke();
+  const pct = Math.min(1,Math.max(0,(val-min)/(max-min)));
+  const angle = startA + pct*(endA-startA);
+  const grad = ctx.createLinearGradient(cx-r,0,cx+r,0);
+  colors.forEach((c2,i)=>grad.addColorStop(i/(colors.length-1),c2));
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,startA,angle);
+  ctx.strokeStyle=grad;
+  ctx.lineWidth=10;
+  ctx.lineCap='round';
+  ctx.stroke();
+  const needleA = startA + pct*(endA-startA);
+  const nx = cx + (r*0.85)*Math.cos(needleA);
+  const ny = cy + (r*0.85)*Math.sin(needleA);
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.lineTo(nx,ny);
+  ctx.strokeStyle='rgba(255,255,255,0.8)';
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx,cy,5,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,0.6)';
+  ctx.fill();
+}
+
+// ─── 5-YEAR CHART ────────────────────────────────────────────────────────────
+function draw5YrChart(yearData, hold, ds) {
+  const c = document.getElementById('chart5yr');
+  if(!c) return;
+  c.width = c.parentElement.clientWidth - 32;
+  const ctx = c.getContext('2d');
+  const W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const data = yearData.slice(0,Math.min(hold,yearData.length));
+  const allVals = data.flatMap(d=>[d.noi,d.ncf,d.ds]);
+  const maxV = Math.max(0,...allVals);
+  const minV = Math.min(0,...allVals);
+  const range = maxV - minV || 1;
+  const padT=20, padB=30, padL=60, padR=20;
+  const W2=W-padL-padR, H2=H-padT-padB;
+  const yP = v => padT + H2 - ((v-minV)/range)*H2;
+  const xP = i => padL + (i/(data.length-1||1))*W2;
+  ctx.strokeStyle='rgba(255,255,255,0.05)';
+  ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=padT+i*(H2/4);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    const v = maxV - i*(range/4);
+    ctx.fillStyle='rgba(255,255,255,0.3)';
+    ctx.font='9px Georgia';
+    ctx.textAlign='right';
+    ctx.fillText('$'+fmt(v/1000,0)+'K', padL-6, y+3);
+  }
+  if(minV<0&&maxV>0){
+    ctx.strokeStyle='rgba(255,255,255,0.15)';
+    ctx.setLineDash([4,4]);
+    const y0=yP(0);
+    ctx.beginPath(); ctx.moveTo(padL,y0); ctx.lineTo(W-padR,y0); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const drawLine = (key,color,lw=2,dash=[]) => {
+    ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash);
+    ctx.beginPath();
+    data.forEach((d,i)=>{ const x=xP(i),y=yP(d[key]); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.stroke(); ctx.setLineDash([]);
+    data.forEach((d,i)=>{ ctx.beginPath(); ctx.arc(xP(i),yP(d[key]),4,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); });
+  };
+  const dsColor = 'rgba(30,82,144,0.8)';
+  ctx.strokeStyle=dsColor; ctx.lineWidth=1.5; ctx.setLineDash([6,3]);
+  ctx.beginPath();
+  data.forEach((d,i)=>{ const x=xP(i),y=yP(d.ds); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.stroke(); ctx.setLineDash([]);
+  drawLine('noi','rgba(200,160,80,0.9)',2.5);
+  drawLine('ncf','rgba(46,204,113,0.9)',2.5);
+  ctx.fillStyle='rgba(255,255,255,0.4)'; ctx.font='10px Georgia'; ctx.textAlign='center';
+  data.forEach((d,i)=>{ ctx.fillText('Y'+d.yr,xP(i),H-8); });
+  const last=data[data.length-1], li=data.length-1;
+  [[last.noi,'rgba(200,160,80,0.9)'],[last.ncf,'rgba(46,204,113,0.9)']].forEach(([v,col])=>{
+    ctx.fillStyle=col; ctx.font='bold 9px Georgia'; ctx.textAlign='left';
+    ctx.fillText('$'+fmt(v/1000,1)+'K', xP(li)+8, yP(v)+3);
+  });
+}
+
+// ─── SLIDER CALLBACKS ────────────────────────────────────────────────────────
+const sliderConfig = {
+  purchase:    v => '$'+fmt(+v),
+  sqft:        v => fmt(+v)+' sf',
+  capex:       v => '$'+fmt(+v),
+  closing:     v => fmt(+v,1)+'%',
+  fundfee:     v => fmt(+v,1)+'%',
+  down:        v => fmt(+v,1)+'%',
+  rate:        v => fmt(+v,3)+'%',
+  term:        v => +v+' years',
+  occ:         v => +v+'%',
+  rent_growth: v => fmt(+v,1)+'%',
+  pm:          v => fmt(+v,1)+'%',
+  taxes:       v => '$'+fmt(+v),
+  ins:         v => '$'+fmt(+v),
+  util:        v => '$'+fmt(+v),
+  exp_growth:  v => fmt(+v,1)+'%',
+  food_res:    v => '$'+fmt(+v),
+  caregiver:   v => '$'+fmt(+v),
+  cap:         v => fmt(+v,1)+'%',
+  appr:        v => fmt(+v,1)+'%',
+  hold:        v => +v+' years',
+  pref:        v => fmt(+v,1)+'%',
+  cp_share:    v => +v+'%',
+};
+
+document.querySelectorAll('input[type=range]').forEach(el => {
+  const update = () => {
+    const pct = ((+el.value - +el.min)/(+el.max - +el.min))*100;
+    el.style.setProperty('--pct', pct+'%');
+    const valEl = document.getElementById('val_'+el.id);
+    if(valEl && sliderConfig[el.id]) {
+      valEl.textContent = sliderConfig[el.id](el.value);
+      valEl.classList.add('changed');
+      setTimeout(()=>valEl.classList.remove('changed'),300);
+    }
+    calc();
+  };
+  el.addEventListener('input', update);
+  const pct = ((+el.value - +el.min)/(+el.max - +el.min))*100;
+  el.style.setProperty('--pct', pct+'%');
+});
+
+document.querySelectorAll('.room-input').forEach(el=>{ el.addEventListener('input',calc); });
+
+function setScenario(btn) {
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const occSlider = document.getElementById('occ');
+  occSlider.value = btn.dataset.occ;
+  const pct=((+occSlider.value - +occSlider.min)/(+occSlider.max - +occSlider.min))*100;
+  occSlider.style.setProperty('--pct',pct+'%');
+  document.getElementById('val_occ').textContent = btn.dataset.occ+'%';
+  calc();
+}
+
+// ─── RESIZE ──────────────────────────────────────────────────────────────────
+window.addEventListener('resize', ()=>{ clearTimeout(window._resizeT); window._resizeT=setTimeout(calc,100); });
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+calc();
+</script>
+</body>
+</html>
